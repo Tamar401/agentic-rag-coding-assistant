@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RAG Event-Driven Architecture - Stage B</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #333;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 10px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+        h1 {
+            text-align: center;
+            color: #667eea;
+            margin-bottom: 30px;
+        }
+        h2 {
+            color: #764ba2;
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 10px;
+            margin-top: 30px;
+        }
+        .flow-diagram {
+            background: #f8f9fa;
+            border: 2px solid #667eea;
+            border-radius: 8px;
+            padding: 30px;
+            margin: 20px 0;
+            text-align: center;
+        }
+        .step-box {
+            display: inline-block;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px 30px;
+            margin: 10px;
+            border-radius: 8px;
+            font-weight: bold;
+            min-width: 150px;
+        }
+        .step-number {
+            display: inline-block;
+            background: white;
+            color: #667eea;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            line-height: 30px;
+            font-weight: bold;
+            margin-right: 10px;
+        }
+        .arrow {
+            font-size: 24px;
+            margin: 0 10px;
+            color: #667eea;
+        }
+        .event-box {
+            display: inline-block;
+            background: #e7f3ff;
+            border-left: 4px solid #667eea;
+            padding: 10px 15px;
+            margin: 5px;
+            border-radius: 4px;
+            font-family: monospace;
+            font-size: 12px;
+        }
+        .table-wrapper {
+            overflow-x: auto;
+            margin: 20px 0;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        th {
+            background: #667eea;
+            color: white;
+            padding: 12px;
+            text-align: left;
+        }
+        td {
+            padding: 12px;
+            border-bottom: 1px solid #ddd;
+        }
+        tr:hover {
+            background: #f8f9fa;
+        }
+        .code-block {
+            background: #2d2d2d;
+            color: #f8f8f2;
+            padding: 15px;
+            border-radius: 8px;
+            overflow-x: auto;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            margin: 15px 0;
+        }
+        .success {
+            color: #28a745;
+            font-weight: bold;
+        }
+        .warning {
+            color: #ffc107;
+            font-weight: bold;
+        }
+        .error {
+            color: #dc3545;
+            font-weight: bold;
+        }
+        .badge {
+            display: inline-block;
+            background: #667eea;
+            color: white;
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+            margin: 5px;
+        }
+        .section {
+            background: #f8f9fa;
+            border-left: 4px solid #667eea;
+            padding: 20px;
+            margin: 15px 0;
+            border-radius: 4px;
+        }
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin: 20px 0;
+        }
+        @media (max-width: 768px) {
+            .grid-2 {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🚀 RAG Event-Driven Architecture - Stage B Complete</h1>
+        
+        <div class="section">
+            <h2>Event Flow Pipeline</h2>
+            <div class="flow-diagram">
+                <div>
+                    <div class="step-box">
+                        <span class="step-number">1</span>
+                        ReceiveQuery
+                    </div>
+                    <div class="arrow">↓</div>
+                    <div class="event-box">query.received</div>
+                </div>
+                <div style="margin-top: 20px;">
+                    <div class="step-box">
+                        <span class="step-number">2</span>
+                        CreateEmbedding
+                    </div>
+                    <div class="arrow">↓</div>
+                    <div class="event-box">embedding.created</div>
+                </div>
+                <div style="margin-top: 20px;">
+                    <div class="step-box">
+                        <span class="step-number">3</span>
+                        VectorSearch
+                    </div>
+                    <div class="arrow">↓</div>
+                    <div class="event-box">search.completed</div>
+                </div>
+                <div style="margin-top: 20px;">
+                    <div class="step-box">
+                        <span class="step-number">4</span>
+                        ValidateResults
+                    </div>
+                    <div class="arrow">↓</div>
+                    <div class="event-box">confidence.high/medium/low</div>
+                </div>
+                <div style="margin-top: 20px;">
+                    <div class="step-box" style="background: linear-gradient(135deg, #28a745 0%, #20c997 100%);">
+                        <span class="step-number" style="background: white; color: #28a745;">5</span>
+                        Synthesize (if HIGH)
+                    </div>
+                    <div class="arrow">↓</div>
+                    <div class="event-box">synthesis.completed</div>
+                </div>
+                <div style="margin-top: 20px;">
+                    <div class="step-box">
+                        <span class="step-number">6</span>
+                        ValidateAnswer
+                    </div>
+                    <div class="arrow">↓</div>
+                    <div class="event-box">answer.ready</div>
+                </div>
+            </div>
+        </div>
+
+        <h2>Architecture Components</h2>
+        <div class="grid-2">
+            <div class="section">
+                <h3>Core Infrastructure</h3>
+                <ul>
+                    <li><strong>event.py</strong> - EventType enum + Event classes</li>
+                    <li><strong>step.py</strong> - Step base classes</li>
+                    <li><strong>context.py</strong> - QueryContext state management</li>
+                    <li><strong>workflow.py</strong> - Workflow orchestrator</li>
+                </ul>
+            </div>
+            <div class="section">
+                <h3>Steps Implementation</h3>
+                <ul>
+                    <li><strong>receive_query.py</strong> - Input validation</li>
+                    <li><strong>create_embedding.py</strong> - Vector creation</li>
+                    <li><strong>vector_search.py</strong> - Semantic search</li>
+                    <li><strong>validate_results.py</strong> - Confidence scoring</li>
+                    <li><strong>synthesize.py</strong> - LLM call</li>
+                    <li><strong>validate_answer.py</strong> - Answer validation</li>
+                </ul>
+            </div>
+        </div>
+
+        <h2>Validation Points</h2>
+        <div class="table-wrapper">
+            <table>
+                <tr>
+                    <th>Stage</th>
+                    <th>Step</th>
+                    <th>Checks</th>
+                    <th>Output</th>
+                </tr>
+                <tr>
+                    <td>1</td>
+                    <td>ReceiveQuery</td>
+                    <td>Length (3-500), Format</td>
+                    <td><span class="success">✓ embedding.requested</span></td>
+                </tr>
+                <tr>
+                    <td>3</td>
+                    <td>VectorSearch</td>
+                    <td>Results found, Scores calculated</td>
+                    <td><span class="success">✓ search.completed</span></td>
+                </tr>
+                <tr>
+                    <td>4</td>
+                    <td>ValidateResults</td>
+                    <td>Confidence > 0.7 (HIGH) / > 0.4 (MEDIUM) / < 0.4 (LOW)</td>
+                    <td><span class="success">✓ confidence.*</span></td>
+                </tr>
+                <tr>
+                    <td>6</td>
+                    <td>ValidateAnswer</td>
+                    <td>Has answer, Length > 20, Has sources, Confidence valid</td>
+                    <td><span class="success">✓ answer.ready</span></td>
+                </tr>
+            </table>
+        </div>
+
+        <h2>Key Design Decisions</h2>
+        <div class="grid-2">
+            <div class="section">
+                <h3>Events vs State</h3>
+                <p><strong>Events:</strong> Immutable records of what happened</p>
+                <div class="code-block">Event(
+  type="search.completed",
+  data={"results": [...], "confidence": 0.78}
+)</div>
+                <p><strong>State:</strong> Mutable current context</p>
+                <div class="code-block">context.search_results = [...]
+context.retrieved_confidence = 0.78</div>
+            </div>
+            <div class="section">
+                <h3>LLM Calls Strategy</h3>
+                <p>Only <strong>SynthesizeStep</strong> calls LLM (step 5)</p>
+                <p>All other steps use:</p>
+                <ul>
+                    <li>Python rules (ValidateResults)</li>
+                    <li>Vector math (VectorSearch)</li>
+                    <li>Embedding API (CreateEmbedding)</li>
+                </ul>
+            </div>
+        </div>
+
+        <h2>Statistics</h2>
+        <div class="section">
+            <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; text-align: center;">
+                <div>
+                    <div style="font-size: 24px; color: #667eea; font-weight: bold;">4</div>
+                    <div>Core Modules</div>
+                </div>
+                <div>
+                    <div style="font-size: 24px; color: #667eea; font-weight: bold;">6</div>
+                    <div>Steps</div>
+                </div>
+                <div>
+                    <div style="font-size: 24px; color: #667eea; font-weight: bold;">11</div>
+                    <div>Event Types</div>
+                </div>
+                <div>
+                    <div style="font-size: 24px; color: #667eea; font-weight: bold;">~2000</div>
+                    <div>Lines of Code</div>
+                </div>
+            </div>
+        </div>
+
+        <h2>Benefits Achieved</h2>
+        <div class="section">
+            <div style="margin: 15px 0;">
+                <span class="badge">Observable</span>
+                Full event history for debugging
+            </div>
+            <div style="margin: 15px 0;">
+                <span class="badge">Testable</span>
+                Each step can be tested in isolation
+            </div>
+            <div style="margin: 15px 0;">
+                <span class="badge">Extensible</span>
+                Easy to add new steps or events
+            </div>
+            <div style="margin: 15px 0;">
+                <span class="badge">Maintainable</span>
+                Clear separation of concerns
+            </div>
+            <div style="margin: 15px 0;">
+                <span class="badge">Robust</span>
+                Multiple validation points throughout
+            </div>
+            <div style="margin: 15px 0;">
+                <span class="badge">Traceable</span>
+                Query ID + correlation ID throughout pipeline
+            </div>
+        </div>
+
+        <h2>Next: Stage C - Structured Data Extraction</h2>
+        <div class="section">
+            <p>Stage C will introduce:</p>
+            <ul>
+                <li>Data models for Decisions, Rules, Warnings</li>
+                <li>Structured extraction from documentation</li>
+                <li>Database (MongoDB/JSON) for extracted data</li>
+                <li>Router: semantic search vs structured query</li>
+                <li>Intelligent routing based on question type</li>
+            </ul>
+        </div>
+
+        <div style="text-align: center; margin-top: 40px; color: #999;">
+            <p>✅ Stage B Complete | Generated: March 12, 2026</p>
+        </div>
+    </div>
+</body>
+</html>

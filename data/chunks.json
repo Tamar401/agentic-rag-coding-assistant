@@ -1,0 +1,86 @@
+[
+  {
+    "id": "chunk-0001",
+    "tool": "cursor",
+    "file": "spec.md",
+    "chunk_index": 0,
+    "content": "# Cursor Notes - Project Spec\n\n## Project Overview\nזהו פרויקט RAG (Retrieval-Augmented Generation) לדוגמה עם ממשק צ'אט.\n\n## Architecture Decisions\n\n### DB Choice\nבחרנו ב-**PostgreSQL** עבור נתונים יחסיים וב-**Pinecone** עבור וקטורים.\n\nיתרונות:\n- PostgreSQL: עיתוד ללא שגיאות, ACID compliance\n- Pinecone: גישה מהירה לוקטורים, scaling מובנה\n\n### LLM Integration\nכל תשאול עובר דרך Claude API ל-synthesizing תשובות.\n\n### UI Framework\nבחרנו **Gradio** כי:\n- פשוט ומהיר לפיתוח\n- מומלץ ל-ML apps\n- תמיכה בעברית\n\n## Rule",
+    "metadata": {
+      "source_tool": "cursor",
+      "source_file": "spec.md",
+      "loaded_at": "2026-03-12T12:31:43.734916"
+    }
+  },
+  {
+    "id": "chunk-0002",
+    "tool": "cursor",
+    "file": "spec.md",
+    "chunk_index": 1,
+    "content": "ר לפיתוח\n- מומלץ ל-ML apps\n- תמיכה בעברית\n\n## Rules & Guidelines\n\n### Development\n- סגנון קוד: Black + Ruff\n- Python 3.11+\n- כל קובץ חייב docstrings\n\n### API Usage\n- Rate limit: 100 calls/min ל-Cohere\n- Timeout: 30 seconds per request\n\n## Important Warnings\n\n### Auth Security ⚠️\nלא לשתף API keys בקוד, תמיד להשתמש בـ .env files!\n\n### Vector Index\nלעדכן את Pinecone index כל פעם שיש שינוי בקבצי MD.",
+    "metadata": {
+      "source_tool": "cursor",
+      "source_file": "spec.md",
+      "loaded_at": "2026-03-12T12:31:43.734916"
+    }
+  },
+  {
+    "id": "chunk-0003",
+    "tool": "claude",
+    "file": "README.md",
+    "chunk_index": 0,
+    "content": "# Claude Code Notes\n\n## System Design\n\n### RAG Pipeline Components\n1. **Document Loading**: טעינת קבצי MD\n2. **Chunking**: חלוקה לחלקים עם overlap\n3. **Embedding**: יצירת וקטורים בעזרת Cohere\n4. **Vector Store**: שמירה ב-Pinecone\n5. **Retrieval**: חיפוש דומים וקטורי\n6. **Synthesis**: ניסוח תשובה ב-LLM\n\n### Chat Interface Rules\n\n#### UI/UX\n- כל מסך בעברית חייב **RTL** (Right-to-Left)\n- למעט קוד, נתיבי API, ו-IDs\n- צבע ראשי: כחול עמוק (#1E40AF)\n\n#### Response Format\n- תשובות חייבות להיות קצרות וברורות\n- אם לא",
+    "metadata": {
+      "source_tool": "claude",
+      "source_file": "README.md",
+      "loaded_at": "2026-03-12T12:31:43.736924"
+    }
+  },
+  {
+    "id": "chunk-0004",
+    "tool": "claude",
+    "file": "README.md",
+    "chunk_index": 1,
+    "content": "Format\n- תשובות חייבות להיות קצרות וברורות\n- אם לא מצאנו מידע - להודות על זה במפורש\n- אם confidence נמוך - להציע חיפוש חוזר\n\n### Dependencies\n```\nllamaindex >= 0.9.0\ngradio >= 4.0\ncohere >= 4.0\npinecone >= 4.0\npython-dotenv >= 1.0\n```\n\n## Development Workflow\nכל פיצ'ור חדש צריך:\n1. Branch חדש\n2. Tests\n3. Code review\n4. Merge ל-main",
+    "metadata": {
+      "source_tool": "claude",
+      "source_file": "README.md",
+      "loaded_at": "2026-03-12T12:31:43.736924"
+    }
+  },
+  {
+    "id": "chunk-0005",
+    "tool": "kiro",
+    "file": "decisions.md",
+    "chunk_index": 0,
+    "content": "# Kiro - Critical Decisions & Warnings\n\n## Recent Decisions (Feb 2026)\n\n### Authentication Handling\n**Decision**: JWT tokens should be rotated every 7 days\n**Reason**: Security best practice\n**Status**: ACTIVE ✓\n\n⚠️ **WARNING**: לא לשנות את ה-hook של JWT בלי בדיקה מלא!\nהפעולה הזו עלולה לשבור sessions של משתמשים קיימים.\n\n### Chunk Size Strategy\n**Decision**: Default chunk_size = 512 tokens, overlap = 50 tokens\n**Rationale**: Balance בין context מספיק להפרדה טובה\n**Context**: תוצאות עשרות של experiments\n\n###",
+    "metadata": {
+      "source_tool": "kiro",
+      "source_file": "decisions.md",
+      "loaded_at": "2026-03-12T12:31:43.736924"
+    }
+  },
+  {
+    "id": "chunk-0006",
+    "tool": "kiro",
+    "file": "decisions.md",
+    "chunk_index": 1,
+    "content": "ובה\n**Context**: תוצאות עשרות של experiments\n\n### Error Handling Strategy\n**Decision**: כל exception צריך Log + Retry mechanism\n**Retry Logic**: \n- Exponential backoff: 1s, 2s, 4s, 8s (max 3 retries)\n- לא לחזור על network errors עם 5XX status\n\n## Sensitive Areas 🔴\n\n### 1. Vector Index Sync\n**Area**: Data Management\n**Severity**: HIGH\n**Note**: אם מוחקים מ-Pinecone בלי backup - מיוד אבדו metadata\n\n**Action**: תמיד לשמור snapshot לפני הנקה גדולה\n\n### 2. Rate Limiting\n**Area**: API Integration\n**Severity**: ME",
+    "metadata": {
+      "source_tool": "kiro",
+      "source_file": "decisions.md",
+      "loaded_at": "2026-03-12T12:31:43.736924"
+    }
+  },
+  {
+    "id": "chunk-0007",
+    "tool": "kiro",
+    "file": "decisions.md",
+    "chunk_index": 2,
+    "content": "imiting\n**Area**: API Integration\n**Severity**: MEDIUM\n**Note**: Cohere API יחסם אם ניחזור יותר מ-100 calls/min\n\n**Action**: להוסיף queue mechanism\n\n## Timeline & Status\n\n| Component | Status | Last Updated |\n|-----------|--------|--------------|\n| MVP - Semantic Search | ✓ DONE | 2026-02-10 |\n| Event-Driven Refactor | 🔄 IN PROGRESS | 2026-02-15 |\n| Structured Extraction | 📋 TODO | 2026-02-20 |",
+    "metadata": {
+      "source_tool": "kiro",
+      "source_file": "decisions.md",
+      "loaded_at": "2026-03-12T12:31:43.736924"
+    }
+  }
+]
