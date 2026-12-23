@@ -11,6 +11,14 @@ import json
 from pathlib import Path
 from typing import List, Dict, Any
 import hashlib
+import re
+
+STOP_WORDS = set(
+    "a an and are as at be by can did do does for from give how i if in is it "
+    "main me of on or show should that the there this to was we were what when "
+    "where which who why will with you your "
+    "של את על עם אם או גם כל לא מה מי איך איזה זה זו הוא היא הם יש אני אנחנו".split()
+)
 
 
 class EmbeddingsGenerator:
@@ -35,17 +43,17 @@ class EmbeddingsGenerator:
                 self.use_real_api = True
                 print("✓ Cohere API client initialized successfully")
             except ImportError:
-                print("⚠️  Cohere library not installed. Using mock embeddings.")
+                print("⚠️  Cohere library not installed. Using local embeddings.")
                 print("   Install with: pip install cohere")
             except Exception as e:
                 print(f"⚠️  Failed to initialize Cohere: {e}")
-                print("   Using mock embeddings instead")
+                print("   Using local embeddings instead")
         else:
             if not self.api_key:
-                print("ℹ️  No COHERE_API_KEY found. Using mock embeddings.")
+                print("ℹ️  No COHERE_API_KEY found. Using local embeddings.")
                 print("   Set with: export COHERE_API_KEY='your-key-here'")
     
-    def generate_embedding(self, text: str) -> List[float]:
+    def generate_embedding(self, text: str, input_type: str = "search_document") -> List[float]:
         """
         יוצר embedding לטקסט בעזרת Cohere או mock.
         
@@ -60,7 +68,7 @@ class EmbeddingsGenerator:
         """
         
         # בדיקת cache
-        text_hash = hashlib.sha256(text.encode()).hexdigest()
+        text_hash = hashlib.sha256(f"{input_type}:{text}".encode()).hexdigest()
         if text_hash in self.cache:
             return self.cache[text_hash]
         
@@ -70,44 +78,39 @@ class EmbeddingsGenerator:
                 response = self.cohere_client.embed(
                     texts=[text],
                     model="embed-english-v3.0",
-                    input_type="search_document"
+                    input_type=input_type,
+                    embedding_types=["float"],
                 )
-                embedding = response.embeddings[0]
+                embedding = list(response.embeddings.float_[0])
                 self.cache[text_hash] = embedding
                 return embedding
             except Exception as e:
-                print(f"⚠️  Cohere API error: {e}. Falling back to mock.")
+                print(f"⚠️  Cohere API error: {e}. Falling back to local embeddings.")
                 self.use_real_api = False
         
-        # fallback: יצירת וקטור פסאודו-אקראי (דטרמיניסטי)
-        embedding = self._create_mock_embedding(text)
+        # fallback: local bag-of-words vector
+        embedding = self._create_local_embedding(text)
         self.cache[text_hash] = embedding
         return embedding
     
-    def _create_mock_embedding(self, text: str) -> List[float]:
+    def _create_local_embedding(self, text: str) -> List[float]:
         """
-        יצירת וקטור פסאודו-אקראי לתיעוד.
-        בפרויקט אמיתי זה יהיה קריאה ל-Cohere.
-        
-        Args:
-            text: הטקסט
-            
-        Returns:
-            וקטור בגודל 1024
+        Offline fallback: a deterministic bag-of-words vector.
+
+        Each word is hashed to a position in the vector, so texts that share
+        words are similar. It matches words, not meaning.
         """
-        import random
-        
-        # seed בהתאם לטקסט כדי להיות דטרמיניסטי
-        random.seed(hash(text) % (2**32))
-        
-        # יצירת וקטור אקראי שמנורמל
-        vector = [random.gauss(0, 1) for _ in range(self.embedding_dim)]
-        
-        # נורמליזציה
-        magnitude = sum(x**2 for x in vector) ** 0.5
-        vector = [x / magnitude for x in vector]
-        
-        return vector
+        vector = [0.0] * self.embedding_dim
+        for word in re.findall(r"\w+", text.lower()):
+            if len(word) < 2 or word in STOP_WORDS:
+                continue
+            if word.isascii() and len(word) > 3 and word.endswith("s"):
+                word = word[:-1]  # Match simple English plurals.
+            digest = hashlib.sha256(word.encode("utf-8")).digest()
+            vector[int.from_bytes(digest[:4], "big") % self.embedding_dim] += 1.0
+
+        magnitude = sum(x * x for x in vector) ** 0.5
+        return [x / magnitude for x in vector] if magnitude else vector
     
     def embed_chunks(self, chunks: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
         """
@@ -172,7 +175,7 @@ def main():
     if generator.use_real_api:
         print(f"   Using Cohere API (Real embeddings)")
     else:
-        print(f"   Using mock embeddings (fallback)")
+        print(f"   Using local embeddings (fallback)")
     
     embedded_chunks = generator.embed_chunks(chunks)
     print(f"✓ נוצרו {len(embedded_chunks)} embeddings\n")

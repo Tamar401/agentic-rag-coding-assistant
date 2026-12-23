@@ -15,7 +15,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from datetime import datetime
-from typing import Dict, Any, List, Optional
+from typing import Dict, Any, List, Optional, Tuple
 
 from src.core.workflow import create_query_context, Workflow, WorkflowBuilder
 from src.core.event import Event, EventType, QueryReceivedEvent
@@ -23,7 +23,11 @@ from src.analyzer.query_analyzer import QueryAnalyzer, QueryType, StructuredData
 from src.database.structured_store import create_store
 from src.engine.structured_query_engine import StructuredQueryEngine
 from src.extraction.extractor import StructuredDataExtractor
-from src.app_v2_event_driven import create_rag_workflow
+from src.app_v2_event_driven import create_rag_workflow, process_query as run_semantic_query
+
+
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+NO_ANSWER = "No relevant information was found in the project notes."
 
 
 class HybridRAGApp:
@@ -36,10 +40,8 @@ class HybridRAGApp:
     - Stage C (Hybrid): Structured data extraction + routing
     """
     
-    def __init__(self, data_path: str = "data", store_type: str = "json"):
+    def __init__(self, store_type: str = "memory"):
         """Initialize hybrid RAG application"""
-        self.data_path = Path(data_path)
-        
         # Initialize components
         self.query_analyzer = QueryAnalyzer()
         self.structured_store = create_store(store_type)
@@ -62,17 +64,17 @@ class HybridRAGApp:
         doc_dirs = [".cursor", ".claude", ".kiro"]
         
         for doc_dir in doc_dirs:
-            doc_path = Path(doc_dir)
+            doc_path = PROJECT_ROOT / doc_dir
             if not doc_path.exists():
                 print(f"  Skipping {doc_dir} (not found)")
                 continue
             
             # Find markdown files
-            md_files = list(doc_path.glob("*.md"))
+            md_files = sorted(doc_path.glob("*.md"))
             for md_file in md_files:
                 try:
                     text = md_file.read_text(encoding='utf-8')
-                    result = self.extractor.extract_from_text(text, str(md_file))
+                    result = self.extractor.extract_from_text(text, f"{doc_dir}/{md_file.name}")
                     print(f"  {md_file}: {len(result.decisions)} decisions, "
                           f"{len(result.rules)} rules, {len(result.warnings)} warnings")
                 except Exception as e:
@@ -110,6 +112,7 @@ class HybridRAGApp:
                 'filters': analysis.filters,
             },
             'semantic_results': None,
+            'sources': [],
             'structured_results': None,
             'final_answer': None,
             'execution_time_ms': 0,
@@ -127,13 +130,13 @@ class HybridRAGApp:
         elif analysis.query_type == QueryType.SEMANTIC:
             print(f"[Routing] -> Semantic Search (Stage B)")
             self.semantic_queries += 1
-            result['semantic_results'] = self._execute_semantic_query(query)
+            result['semantic_results'], result['sources'] = self._execute_semantic_query(query)
             result['final_answer'] = result['semantic_results']
         
         else:  # HYBRID
             print(f"[Routing] -> Hybrid (both engines)")
             self.hybrid_queries += 1
-            result['semantic_results'] = self._execute_semantic_query(query)
+            result['semantic_results'], result['sources'] = self._execute_semantic_query(query)
             result['structured_results'] = self._execute_structured_query(analysis)
             result['final_answer'] = self._merge_results(
                 result['semantic_results'],
@@ -148,11 +151,12 @@ class HybridRAGApp:
         
         return result
     
-    def _execute_semantic_query(self, query: str) -> str:
-        """Execute semantic search query using Stage B workflow"""
-        # For now, return mock response
-        # In production, would use the actual workflow
-        return f"Semantic search results for: {query} (using Stage B embedding + vector search)"
+    def _execute_semantic_query(self, query: str) -> Tuple[str, List[Dict[str, Any]]]:
+        """Run the Stage B workflow and return the answer and its sources"""
+        result = run_semantic_query(query, self.semantic_workflow)
+        if not result["answer"]:
+            return NO_ANSWER, []
+        return result["answer"], result["sources"]
     
     def _execute_structured_query(self, analysis) -> Dict[str, Any]:
         """Execute structured query based on analysis"""
@@ -163,7 +167,15 @@ class HybridRAGApp:
         valid_rule_filters = {'scope', 'category', 'enforce_level', 'source'}
         valid_warning_filters = {'severity', 'area', 'status', 'source'}
         
-        for data_type in analysis.data_types:
+        data_types = analysis.data_types
+        if StructuredDataType.ALL in data_types:
+            data_types = [
+                StructuredDataType.DECISIONS,
+                StructuredDataType.RULES,
+                StructuredDataType.WARNINGS,
+            ]
+        
+        for data_type in data_types:
             if data_type == StructuredDataType.DECISIONS:
                 filters = {k: v for k, v in analysis.filters.items() if k in valid_decision_filters}
                 query_result = self.structured_engine.query_decisions(**filters)
@@ -199,12 +211,12 @@ class HybridRAGApp:
     
     def _merge_results(self, semantic: str, structured: Dict[str, Any]) -> str:
         """Merge semantic and structured results"""
-        lines = [
-            "Hybrid Results:",
-            f"\nSemantic: {semantic}",
-            f"\nStructured: {self._format_structured_response(structured)}"
-        ]
-        return "\n".join(lines)
+        parts = []
+        if semantic != NO_ANSWER:
+            parts.append(f"From the notes:\n{semantic}")
+        if any(query_result.count for query_result in structured.values()):
+            parts.append(self._format_structured_response(structured).strip())
+        return "\n\n".join(parts) if parts else NO_ANSWER
     
     def get_stats(self) -> Dict[str, Any]:
         """Get application statistics"""

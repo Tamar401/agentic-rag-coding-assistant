@@ -18,6 +18,7 @@ from core import (
     create_query_context,
 )
 
+from embeddings import EmbeddingsGenerator
 from steps import (
     ReceiveQueryStep,
     CreateEmbeddingStep,
@@ -37,12 +38,13 @@ def create_rag_workflow() -> Workflow:
     """
     
     builder = WorkflowBuilder("RAG Event-Driven Pipeline")
+    embedder = EmbeddingsGenerator()  # The query and the notes must share one embedder.
     
     # Add all steps
     builder.add_steps([
         ReceiveQueryStep(),
-        CreateEmbeddingStep(),
-        VectorSearchStep(),
+        CreateEmbeddingStep(embedder),
+        VectorSearchStep(embedder),
         ValidateResultsStep(),
         SynthesizeStep(),
         ValidateAnswerStep(),
@@ -51,19 +53,19 @@ def create_rag_workflow() -> Workflow:
     return builder.build()
 
 
-def process_query(query: str) -> dict:
+def process_query(query: str, workflow: Workflow = None) -> dict:
     """
     Process a query using the event-driven workflow.
     
     Args:
         query: User's query
+        workflow: Existing workflow to reuse (optional)
         
     Returns:
         Dictionary with result
     """
     
-    # Create workflow
-    workflow = create_rag_workflow()
+    workflow = workflow or create_rag_workflow()
     
     # Create context
     context = create_query_context(query)
