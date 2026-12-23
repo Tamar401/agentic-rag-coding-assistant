@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hybrid RAG System - Web Interface</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+        
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+        
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 350px;
+            gap: 20px;
+            padding: 30px;
+        }
+        
+        @media (max-width: 768px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        .query-section {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        
+        .input-group {
+            display: flex;
+            gap: 10px;
+        }
+        
+        #queryInput {
+            flex: 1;
+            padding: 12px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 5px;
+            font-size: 1em;
+            transition: border-color 0.3s;
+        }
+        
+        #queryInput:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 5px;
+            font-size: 1em;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+        
+        button:active {
+            transform: translateY(0);
+        }
+        
+        .result-section {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        
+        .result {
+            background: #f5f5f5;
+            padding: 20px;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+        }
+        
+        .result-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #ddd;
+        }
+        
+        .result-title {
+            font-weight: bold;
+            font-size: 1.1em;
+        }
+        
+        .result-meta {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            font-size: 0.9em;
+            color: #666;
+        }
+        
+        .meta-item {
+            display: flex;
+            justify-content: space-between;
+        }
+        
+        .meta-label {
+            font-weight: 500;
+        }
+        
+        .meta-value {
+            color: #333;
+        }
+        
+        .result-content {
+            margin-top: 15px;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            font-family: 'Courier New', monospace;
+            font-size: 0.95em;
+        }
+        
+        .sources {
+            margin-top: 15px;
+            font-size: 0.9em;
+            color: #666;
+        }
+        
+        .sidebar {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        
+        .sidebar-section {
+            background: #f9f9f9;
+            padding: 20px;
+            border-radius: 8px;
+            border: 1px solid #e0e0e0;
+        }
+        
+        .sidebar-section h3 {
+            margin-bottom: 15px;
+            color: #667eea;
+            font-size: 1.1em;
+        }
+        
+        .stats-item {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid #e0e0e0;
+        }
+        
+        .stats-item:last-child {
+            border-bottom: none;
+        }
+        
+        .stats-label {
+            font-weight: 500;
+            color: #666;
+        }
+        
+        .stats-value {
+            color: #333;
+            font-weight: bold;
+        }
+        
+        .examples {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        
+        .example-btn {
+            text-align: left;
+            background: white;
+            border: 2px solid #e0e0e0;
+            color: #333;
+            padding: 10px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 0.9em;
+            transition: all 0.2s;
+        }
+        
+        .example-btn:hover {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+        
+        .loading {
+            display: none;
+            text-align: center;
+            color: #667eea;
+            font-weight: bold;
+        }
+        
+        .loading.show {
+            display: block;
+        }
+        
+        .error {
+            background: #fee;
+            border-left-color: #c33;
+            color: #c33;
+        }
+        
+        .success {
+            background: #efe;
+            border-left-color: #3c3;
+            color: #3c3;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Hybrid RAG System</h1>
+            <p>Interactive semantic + structured querying interface</p>
+        </div>
+        
+        <div class="main-content">
+            <div class="query-section">
+                <div class="input-group">
+                    <input type="text" id="queryInput" placeholder="Ask a question..." autocomplete="off">
+                    <button onclick="submitQuery()">Search</button>
+                </div>
+                
+                <div class="loading" id="loading">
+                    <p>Processing query...</p>
+                </div>
+                
+                <div class="result-section" id="resultsContainer">
+                    <div class="result" style="background: #f0f0f0; text-align: center; color: #999;">
+                        <p>Enter a query above to get started</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="sidebar">
+                <div class="sidebar-section">
+                    <h3>System Stats</h3>
+                    <div class="stats-item">
+                        <span class="stats-label">Total Queries:</span>
+                        <span class="stats-value" id="totalQueries">0</span>
+                    </div>
+                    <div class="stats-item">
+                        <span class="stats-label">Semantic Queries:</span>
+                        <span class="stats-value" id="semanticCount">0</span>
+                    </div>
+                    <div class="stats-item">
+                        <span class="stats-label">Structured Queries:</span>
+                        <span class="stats-value" id="structuredCount">0</span>
+                    </div>
+                    <div class="stats-item">
+                        <span class="stats-label">Hybrid Queries:</span>
+                        <span class="stats-value" id="hybridCount">0</span>
+                    </div>
+                    <div class="stats-item">
+                        <span class="stats-label">Avg Response Time:</span>
+                        <span class="stats-value" id="avgTime">0ms</span>
+                    </div>
+                </div>
+                
+                <div class="sidebar-section">
+                    <h3>Example Queries</h3>
+                    <div class="examples" id="examples"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        let responseTimings = [];
+        
+        function submitQuery() {
+            const query = document.getElementById('queryInput').value.trim();
+            if (!query) return;
+            
+            document.getElementById('loading').classList.add('show');
+            
+            fetch('/api/query', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({query: query})
+            })
+            .then(r => r.json())
+            .then(data => {
+                displayResult(data);
+                document.getElementById('queryInput').value = '';
+                updateStats();
+                if (!data.error) responseTimings.push(data.execution_time_ms);
+                if (responseTimings.length > 100) responseTimings.shift();
+            })
+            .catch(e => {
+                console.error('Error:', e);
+                displayError('Failed to process query');
+            })
+            .finally(() => {
+                document.getElementById('loading').classList.remove('show');
+            });
+        }
+        
+        function addElement(parent, tag, className, text) {
+            const element = document.createElement(tag);
+            element.className = className;
+            if (text !== undefined) element.textContent = text;
+            parent.appendChild(element);
+            return element;
+        }
+        
+        function displayResult(result) {
+            if (result.error) {
+                displayError(result.error);
+                return;
+            }
+            const container = document.getElementById('resultsContainer');
+            container.innerHTML = '';
+            const card = addElement(container, 'div', 'result');
+            const header = addElement(card, 'div', 'result-header');
+            addElement(header, 'span', 'result-title', result.query);
+            
+            const meta = addElement(card, 'div', 'result-meta');
+            const items = {
+                'Type': result.analysis.type,
+                'Routing confidence': (result.analysis.confidence * 100).toFixed(0) + '%',
+                'Time': result.execution_time_ms.toFixed(1) + 'ms',
+                'Data types': result.analysis.data_types.join(', ')
+            };
+            for (const [label, value] of Object.entries(items)) {
+                const item = addElement(meta, 'div', 'meta-item');
+                addElement(item, 'span', 'meta-label', label + ':');
+                addElement(item, 'span', 'meta-value', value);
+            }
+            
+            const content = addElement(card, 'div', 'result-content', result.final_answer.trim());
+            content.dir = 'auto';
+            if (result.sources.length > 0) {
+                const names = [...new Set(result.sources.map(s => '.' + s.tool + '/' + s.file))];
+                addElement(card, 'div', 'sources', 'Sources: ' + names.join(', '));
+            }
+        }
+        
+        function displayError(msg) {
+            const container = document.getElementById('resultsContainer');
+            const div = document.createElement('div');
+            div.className = 'result error';
+            addElement(div, 'div', 'result-content', 'Error: ' + msg);
+            container.innerHTML = '';
+            container.appendChild(div);
+        }
+        
+        function updateStats() {
+            fetch('/api/stats')
+            .then(r => r.json())
+            .then(stats => {
+                document.getElementById('totalQueries').textContent = stats.total_queries;
+                document.getElementById('semanticCount').textContent = stats.query_types.semantic;
+                document.getElementById('structuredCount').textContent = stats.query_types.structured;
+                document.getElementById('hybridCount').textContent = stats.query_types.hybrid;
+                const avgTime = responseTimings.length > 0 
+                    ? (responseTimings.reduce((a,b) => a+b) / responseTimings.length).toFixed(1)
+                    : '0';
+                document.getElementById('avgTime').textContent = avgTime + 'ms';
+            });
+        }
+        
+        function loadExamples() {
+            fetch('/api/examples')
+            .then(r => r.json())
+            .then(data => {
+                const container = document.getElementById('examples');
+                container.innerHTML = '';
+                data.examples.forEach(ex => {
+                    const btn = document.createElement('button');
+                    btn.className = 'example-btn';
+                    btn.textContent = ex;
+                    btn.onclick = () => {
+                        document.getElementById('queryInput').value = ex;
+                        submitQuery();
+                    };
+                    container.appendChild(btn);
+                });
+            });
+        }
+        
+        // Initialize on page load
+        document.addEventListener('DOMContentLoaded', () => {
+            loadExamples();
+            updateStats();
+            document.getElementById('queryInput').focus();
+            
+            // Allow Enter key to submit
+            document.getElementById('queryInput').addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') submitQuery();
+            });
+        });
+        
+        // Auto-update stats every 5 seconds
+        setInterval(updateStats, 5000);
+    </script>
+</body>
+</html>
