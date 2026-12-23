@@ -78,8 +78,7 @@ class StructuredDataExtractor:
         
         # Pattern: "Decision: [title]" or "# [Title] (Decision)"
         patterns = [
-            r'(?:Decision|Decided):\s*([^\n]+)',
-            r'(?:Architectural Decision|AD):\s*([^\n]+)',
+            r'\b(?:Decision|Decided)\**:\**\s*([^\n]+)',
             r'Decided to\s+([^.\n]+)',
         ]
         
@@ -94,11 +93,15 @@ class StructuredDataExtractor:
                 end = min(len(text), match.end() + 200)
                 context = text[start:end]
                 
+                # The reason is written right after the decision
+                following = text[match.end():].split('\n#', 1)[0]
+                reason = re.search(r'\b(?:Reason|Rationale)\**:\**\s*([^\n]+)', following)
+                
                 # Create decision
                 decision = Decision(
                     id=f"d-{source.replace('/', '-')}-{counter}",
                     title=title,
-                    summary=context[:300],  # First 300 chars as summary
+                    summary=reason.group(1).strip() if reason else "",
                     tags=self._extract_tags(context),
                     source=source,
                     rationale=context,
@@ -117,7 +120,7 @@ class StructuredDataExtractor:
         
         # Pattern: "Rule: [rule text]" or "Must: [requirement]"
         patterns = [
-            r'(?:Rule|Guideline):\s*([^\n]+)',
+            r'\b(?:Rule|Guideline)\**:\**\s*([^\n]+)',
             r'(?:MUST|SHOULD|MAY):\s*([^\n.]+)',
             r'Each\s+(\w+)\s+(?:must|should|may)\s+([^\n.]+)',
         ]
@@ -150,7 +153,39 @@ class StructuredDataExtractor:
                 rules.append((rule, confidence))
                 counter += 1
         
+        # Bullets listed under a heading such as "Rules & Guidelines"
+        for rule_text in self._bullets_under_rules(text):
+            is_must = re.search(r'\bmust\b|חייב|תמיד', rule_text, re.IGNORECASE)
+            rules.append((Rule(
+                id=f"r-{source.replace('/', '-')}-{counter}",
+                rule_text=rule_text,
+                scope=Scope.GLOBAL,
+                enforce_level="must" if is_must else "should",
+                category="general",
+                source=source,
+                status="active"
+            ), self._calculate_confidence(rule_text, text)))
+            counter += 1
+        
         return rules
+    
+    @staticmethod
+    def _bullets_under_rules(text: str) -> List[str]:
+        """Return the bullets of every section whose heading mentions rules."""
+        bullets = []
+        rules_level = None
+        for line in text.splitlines():
+            heading = re.match(r'(#+)\s+(.+)', line)
+            if heading:
+                level = len(heading.group(1))
+                if rules_level is None or level <= rules_level:
+                    is_rules = re.search(r'\b(?:rules|guidelines)\b', heading.group(2), re.IGNORECASE)
+                    rules_level = level if is_rules else None
+            elif rules_level is not None:
+                bullet = re.match(r'\s*[-*]\s+(.+)', line)
+                if bullet:
+                    bullets.append(bullet.group(1).strip())
+        return bullets
     
     def _extract_warnings(self, text: str, source: str) -> List[tuple[Warning, float]]:
         """Extract warning items from text"""
@@ -158,10 +193,9 @@ class StructuredDataExtractor:
         
         # Pattern: "Warning: [message]" or "⚠️ [warning]" or "Caution: [message]"
         patterns = [
-            r'(?:Warning|Caution|Alert):\s*([^\n]+)',
-            r'(?:⚠️|WARNING|CAUTION):\s*([^\n]+)',
+            r'\b(?:Warning|Caution|Alert)\**:\**\s*([^\n]+)',
             r'Be aware:\s*([^\n]+)',
-            r'Note:\s+([^\n]+)',
+            r'\bNote\**:\**\s*([^\n]+)',
         ]
         
         counter = 1
@@ -170,12 +204,10 @@ class StructuredDataExtractor:
             for match in matches:
                 message = match.group(1).strip()
                 
-                # Determine severity
-                severity = Severity.MEDIUM
-                if any(word in text.lower() for word in ["critical", "severe", "danger"]):
-                    severity = Severity.CRITICAL
-                elif any(word in text.lower() for word in ["important", "significant"]):
-                    severity = Severity.HIGH
+                # Use the severity written in the same section, if there is one
+                section = text[:match.start()].rsplit('\n#', 1)[-1]
+                level = re.search(r'\bSeverity\**:\**\s*(critical|high|medium|low|info)\b', section, re.IGNORECASE)
+                severity = Severity(level.group(1).lower()) if level else Severity.MEDIUM
                 
                 # Create warning
                 warning = Warning(
@@ -216,7 +248,7 @@ class StructuredDataExtractor:
         # - More specific keywords = higher confidence
         # - Clear structure = higher confidence
         
-        score = 0.0
+        score = 0.3  # The text was found next to an explicit label
         
         # Length heuristic
         if len(item_text) >= 50:
