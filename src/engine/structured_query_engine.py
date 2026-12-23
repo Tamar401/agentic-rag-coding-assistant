@@ -279,7 +279,8 @@ class StructuredQueryEngine:
         items_text = []
         for item in result.results:
             if result.data_type == StructuredDataType.DECISIONS:
-                items_text.append(f"- {item['title']}: {item['summary']}")
+                reason = f" (reason: {item['summary']})" if item['summary'] else ""
+                items_text.append(f"- {item['title']}{reason}")
             elif result.data_type == StructuredDataType.RULES:
                 items_text.append(f"- {item['rule_text']} (scope: {item['scope']}, enforce: {item['enforce_level']})")
             elif result.data_type == StructuredDataType.WARNINGS:
