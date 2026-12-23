@@ -88,6 +88,21 @@ class Workflow:
             
             print(f"[{iterations}] Processing: {current_event.event_type.value}")
             
+            # Check for terminal events
+            if current_event.event_type == EventType.ANSWER_READY:
+                context.update_answer(
+                    current_event.data["answer"],
+                    current_event.data["confidence"],
+                    current_event.data["sources"],
+                )
+                print(f"\n*** Workflow completed!")
+                break
+            
+            if current_event.event_type == EventType.ERROR_OCCURRED:
+                print(f"\n!!! Error occurred - stopping workflow")
+                context.add_error(current_event.data.get("error_message", "Unknown error"))
+                break
+            
             # Find steps that can handle this event
             matching_steps = [
                 step for step in self.steps.values()
@@ -112,16 +127,6 @@ class Workflow:
                 
                 # Add emitted events to queue
                 event_queue.extend(emitted_events)
-            
-            # Check for terminal events
-            if current_event.event_type == EventType.ANSWER_READY:
-                print(f"\n*** Workflow completed!")
-                break
-            
-            if current_event.event_type == EventType.ERROR_OCCURRED:
-                print(f"\n!!! Error occurred - stopping workflow")
-                context.add_error(current_event.data.get("error_message", "Unknown error"))
-                break
         
         if iterations >= self.max_iterations:
             print(f"\nWARNING: Workflow reached max iterations ({self.max_iterations})")
