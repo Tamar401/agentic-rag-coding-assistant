@@ -2,6 +2,8 @@
 
 A Retrieval-Augmented Generation (RAG) system that answers questions about a project from the notes its AI coding tools leave behind (the `.cursor`, `.claude` and `.kiro` folders). It supports questions in English and Hebrew.
 
+![A question and its answer in the web interface](screenshot.png)
+
 The goal of the project is to build a RAG system in stages, from a working baseline to an event-driven pipeline and then to hybrid retrieval.
 
 ## Stages
@@ -27,13 +29,13 @@ The first steps of the stage B event flow:
 
 ## Tech stack
 
-Python, LlamaIndex, Cohere, Pinecone, OpenAI
+Python, LlamaIndex, Cohere, Pinecone, OpenAI, Flask
 
 ## Prerequisites
 
 - Python 3.10 or later
 - For stage A: API keys for Cohere, Pinecone and OpenAI
-- Stages B and C run without API keys, using mock embeddings
+- Stages B and C and the web interface also run without API keys. In that case, search matches words rather than meaning, and the answer is the most relevant passages as written
 
 ## Installation
 
@@ -52,6 +54,7 @@ cp .env.example .env          # then add your API keys
 python src/rag_stage_a_MVP.py        # Stage A
 python src/app_v2_event_driven.py    # Stage B
 python src/app_v3_hybrid.py          # Stage C
+python src/app_flask_hybrid.py       # Web interface at http://localhost:5000
 ```
 
 Example questions:
@@ -59,6 +62,17 @@ Example questions:
 - Semantic: `How do I install the system?`
 - Structured: `List all decisions`
 - Hybrid: `What decisions were made about architecture and how do I implement them?`
+
+## API
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/api/query?q=...` | Ask a question |
+| POST | `/api/query` | Ask a question, with the JSON body `{"query": "..."}` |
+| GET | `/api/stats` | Number of queries by type |
+| GET | `/api/examples` | Example questions |
+
+The answer is in `final_answer`, and the files it came from are in `sources`.
 
 ## Project structure
 
@@ -71,11 +85,8 @@ src/
   extraction/   Extraction of decisions, rules and warnings
   database/     Structured data store
   models/       Data schemas
+  templates/    Web page
 data/           Chunks, embeddings and structured data
 ```
 
 Diagrams: `STAGE_B_VISUALIZATION.html` (event flow) and `THREE_STAGES_COMPLETE.html` (system overview).
-
-## Current status
-
-Stage A is the complete end-to-end pipeline. In stage C, query routing is implemented, while the semantic branch still returns a placeholder instead of calling the stage B workflow. The web interface is in progress.

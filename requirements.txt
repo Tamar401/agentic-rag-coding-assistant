@@ -6,6 +6,8 @@ llama-index-llms-openai>=0.9
 cohere>=5.0
 pinecone>=9.0
 python-dotenv>=1.0
+openai>=1.0
+flask>=3.0
 
 # Optional web interfaces
 gradio>=4.11
