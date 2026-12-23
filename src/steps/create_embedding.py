@@ -5,11 +5,10 @@ Converts query string to embedding vector.
 """
 
 from typing import List
-import sys
-from pathlib import Path
 
 from core.event import Event, EventType
 from core.step import TransformationStep
+from embeddings import EmbeddingsGenerator
 
 
 class CreateEmbeddingStep(TransformationStep):
@@ -20,18 +19,11 @@ class CreateEmbeddingStep(TransformationStep):
     Output: embedding.created
     """
     
-    def __init__(self):
+    def __init__(self, embedder: EmbeddingsGenerator = None):
         super().__init__("CreateEmbedding")
         self.embedding_dimension = 1024
         
-        # Try to import real embeddings generator if available
-        try:
-            sys.path.insert(0, str(Path(__file__).parent.parent))
-            from embeddings import EmbeddingsGenerator
-            self.embedder = EmbeddingsGenerator()
-        except ImportError:
-            print("   ⚠️  Real embeddings not available, using mock")
-            self.embedder = None
+        self.embedder = embedder or EmbeddingsGenerator()
     
     def can_handle(self, event: Event) -> bool:
         """Only handle embedding.requested events."""
@@ -55,15 +47,7 @@ class CreateEmbeddingStep(TransformationStep):
             return []
         
         # Create embedding
-        if self.embedder:
-            embedding = self.embedder.generate_embedding(query)
-        else:
-            # Mock embedding
-            import random
-            random.seed(hash(query) % (2**32))
-            embedding = [random.gauss(0, 1) for _ in range(self.embedding_dimension)]
-            magnitude = sum(x**2 for x in embedding) ** 0.5
-            embedding = [x / magnitude for x in embedding]
+        embedding = self.embedder.generate_embedding(query, input_type="search_query")
         
         print(f"   OK: Embedding created: {self.embedding_dimension}D vector")
         

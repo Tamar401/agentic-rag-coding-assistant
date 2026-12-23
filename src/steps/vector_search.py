@@ -5,12 +5,11 @@ Performs semantic search using embeddings.
 """
 
 from typing import List
-import sys
-import json
-from pathlib import Path
 
 from core.event import Event, EventType
 from core.step import TransformationStep
+from embeddings import EmbeddingsGenerator
+from notes_index import NotesIndex
 
 
 class VectorSearchStep(TransformationStep):
@@ -21,18 +20,9 @@ class VectorSearchStep(TransformationStep):
     Output: search.completed
     """
     
-    def __init__(self, store_file: str = None):
+    def __init__(self, embedder: EmbeddingsGenerator = None):
         super().__init__("VectorSearch")
-        self.store_file = store_file or "data/vector_store.json"
-        self.retriever = None
-        
-        # Load vector store
-        try:
-            sys.path.insert(0, str(Path(__file__).parent.parent))
-            from retriever import Retriever
-            self.retriever = Retriever(self.store_file)
-        except Exception as e:
-            print(f"   [WARN] Could not load retriever: {e}")
+        self.index = NotesIndex(embedder or EmbeddingsGenerator())
     
     def can_handle(self, event: Event) -> bool:
         """Only handle embedding.created events."""
@@ -56,23 +46,10 @@ class VectorSearchStep(TransformationStep):
             print(f"   ERROR: No embedding to search")
             return []
         
-        if not self.retriever:
-            print(f"   ERROR: Retriever not available")
-            return []
-        
         # Perform search
         try:
-            results = self.retriever.retrieve(
-                embedding,
-                top_k=3,
-                min_score=0.3
-            )
-            
-            # Process results
-            processed = self.retriever.postprocess(results)
-            
-            confidence = processed.get("confidence", 0.0)
-            results_list = processed.get("results", [])
+            results_list = self.index.search(embedding, top_k=3)
+            confidence = results_list[0]["score"] if results_list else 0.0
             
             print(f"   OK: Search completed: {len(results_list)} results (confidence: {confidence:.2f})")
             

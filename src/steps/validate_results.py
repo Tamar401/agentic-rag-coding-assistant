@@ -19,8 +19,8 @@ class ValidateResultsStep(DecisionStep):
     
     def __init__(self):
         super().__init__("ValidateResults")
-        self.high_threshold = 0.70
-        self.low_threshold = 0.40
+        self.high_threshold = 0.45
+        self.low_threshold = 0.15
     
     def can_handle(self, event: Event) -> bool:
         """Only handle search.completed events."""
@@ -70,6 +70,10 @@ class ValidateResultsStep(DecisionStep):
             reason=reason,
             correlation_id=event.correlation_id,
         )
+        
+        # Pass the search output on, so the answer is based on it.
+        confidence_event.data["query"] = event.data.get("query", "")
+        confidence_event.data["results"] = results
         
         return [confidence_event]
     
