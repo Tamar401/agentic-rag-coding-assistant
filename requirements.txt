@@ -1,40 +1,12 @@
-# ============================================
-# RAG Project Requirements
-# LlamaIndex + Cohere + Pinecone
-# ============================================
+# RAG pipeline
+llama-index-core>=0.14
+llama-index-embeddings-cohere>=0.10
+llama-index-vector-stores-pinecone>=0.10
+llama-index-llms-openai>=0.9
+cohere>=5.0
+pinecone>=9.0
+python-dotenv>=1.0
 
-# 🎯 Core LlamaIndex Framework
-llama-index==0.9.48
-llama-index-embeddings-cohere==0.1.4
-llama-index-vector-stores-pinecone==0.1.2
-
-# 🔑 Embedding & LLM APIs
-cohere==4.48.0
-openai==1.6.1
-python-dotenv==1.0.0
-
-# 📦 Vector Database
-pinecone-client==3.0.2
-
-# 🌐 Web Framework & UI
-flask==3.0.0
-flask-cors==4.0.0
-gradio==4.11.0
-
-# 📊 Data Processing
-numpy==1.24.3
-pandas==2.0.3
-pydantic==2.4.2
-
-# 🔧 Utilities
-requests==2.31.0
-tqdm==4.66.1
-PyYAML==6.0.1
-jsonschema==4.19.1
-
-# 📝 File handling
-python-multipart==0.0.6
-
-# 🧪 Testing (optional)
-pytest==7.4.2
-pytest-asyncio==0.21.1
+# Optional web interfaces
+gradio>=4.11
+streamlit>=1.36
