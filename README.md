@@ -21,6 +21,10 @@ User query -> query analyzer --semantic--> vector search --> LLM answer
                              --structured-> decisions / rules / warnings store
 ```
 
+The first steps of the stage B event flow:
+
+![Stage B event flow: receive query, create embedding, vector search, validate results](event-flow.png)
+
 ## Tech stack
 
 Python, LlamaIndex, Cohere, Pinecone, OpenAI
